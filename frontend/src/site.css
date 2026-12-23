@@ -1,0 +1,588 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: #fff;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    cursor: default;
+}
+
+/* ===== Z-10: Background Text Layer ===== */
+.bg-text {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2.5rem;
+    pointer-events: none;
+    user-select: none;
+}
+
+.bg-text-row {
+    white-space: nowrap;
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: rgba(0, 0, 0, 0.07);
+    letter-spacing: 0.04em;
+}
+
+.bg-text-row span {
+    display: inline-block;
+}
+
+.bg-text-row:nth-child(1) { animation: scrollLeft 60s linear infinite; }
+.bg-text-row:nth-child(2) { animation: scrollRight 75s linear infinite; }
+.bg-text-row:nth-child(3) { animation: scrollLeft 50s linear infinite; }
+.bg-text-row:nth-child(4) { animation: scrollRight 65s linear infinite; }
+
+@keyframes scrollLeft {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+@keyframes scrollRight {
+    0%   { transform: translateX(-50%); }
+    100% { transform: translateX(0); }
+}
+
+/* ===== Z-20: Chinese Text ===== */
+.text-layer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.text-chinese {
+    z-index: 20;
+}
+
+.text-chinese h1 {
+    font-size: clamp(2.2rem, 5vw, 4.5rem);
+    font-weight: 900;
+    color: #000;
+    letter-spacing: -0.02em;
+}
+
+/* ===== Z-30: English Text (masked) ===== */
+.text-english {
+    z-index: 30;
+}
+
+.text-english h1 {
+    font-size: clamp(2.2rem, 5vw, 4.5rem);
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -0.02em;
+}
+
+/* ===== Z-22: Visual Black Circle ===== */
+#visual-circle {
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    background: #000;
+    border-radius: 50%;
+    z-index: 22;
+    pointer-events: none;
+    box-shadow:
+        0 0 80px rgba(0, 0, 0, 0.25),
+        0 0 160px rgba(0, 0, 0, 0.08);
+    animation: breathe 4s ease-in-out infinite;
+    will-change: transform;
+}
+
+@keyframes breathe {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50%      { transform: translate(-50%, -50%) scale(1.05); }
+}
+
+/* ===== Subtitle ===== */
+.subtitle {
+    position: fixed;
+    bottom: 18%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 35;
+    font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+    font-weight: 300;
+    color: rgba(0, 0, 0, 0.45);
+    letter-spacing: 0.15em;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* ===== About Me Button ===== */
+.about-btn {
+    position: fixed;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    padding: 0.75rem 2rem;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #000;
+    background: transparent;
+    border: 1.5px solid rgba(0, 0, 0, 0.3);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    pointer-events: all;
+}
+
+.about-btn:hover {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.about-btn:active {
+    transform: translateX(-50%) scale(0.96);
+}
+
+/* ===== Overlay (backdrop for flip card) ===== */
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 100;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+/* ===== 3D Flip Card ===== */
+.flip-card {
+    width: min(90vw, 520px);
+    height: min(80vh, 640px);
+    perspective: 1200px;
+    cursor: pointer;
+    transform: scale(0.9);
+    transition: transform 0.5s ease;
+}
+
+.overlay.active .flip-card {
+    transform: scale(1);
+}
+
+.flip-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.9s cubic-bezier(0.4, 0.0, 0.2, 1);
+    transform-style: preserve-3d;
+}
+
+.flip-card.flipped .flip-card-inner {
+    transform: rotateY(180deg);
+}
+
+.flip-card-front,
+.flip-card-back {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 24px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2.5rem;
+    box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.12),
+        0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* ===== Front Face ===== */
+.flip-card-front {
+    background: #fff;
+}
+
+.front-avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1a1a1a 0%, #444 100%);
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    color: #fff;
+    font-weight: 900;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+.front-title {
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: #000;
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.02em;
+}
+
+.front-subtitle {
+    font-size: 1rem;
+    font-weight: 300;
+    color: rgba(0, 0, 0, 0.55);
+    margin-bottom: 2.5rem;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.front-hint {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: rgba(0, 0, 0, 0.35);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.front-hint::before {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.front-hint::after {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+/* ===== Back Face ===== */
+.flip-card-back {
+    background: #f8f4ed;
+    transform: rotateY(180deg);
+    justify-content: flex-start;
+    padding-top: 2.5rem;
+    align-items: stretch;
+}
+
+.back-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 2rem;
+}
+
+.back-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #1a1a1a;
+}
+
+.back-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(0, 0, 0, 0.15);
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    color: #333;
+    transition: all 0.2s ease;
+    font-family: 'Inter', sans-serif;
+}
+
+.back-close:hover {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+}
+
+.back-bio {
+    font-size: 0.95rem;
+    font-weight: 300;
+    color: #333;
+    line-height: 1.8;
+    margin-bottom: 2rem;
+}
+
+.back-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+}
+
+.back-tag {
+    padding: 0.4rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #444;
+    background: rgba(0, 0, 0, 0.06);
+    border-radius: 100px;
+    letter-spacing: 0.03em;
+}
+
+.back-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    width: 100%;
+    margin-bottom: 2rem;
+}
+
+.back-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.back-info-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.back-info-value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+/* ===== Navigation Buttons on Back ===== */
+.back-nav {
+    display: flex;
+    gap: 0.75rem;
+    width: 100%;
+    margin-top: auto;
+}
+
+.back-nav-btn {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    border: 1.5px solid rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    background: transparent;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: center;
+}
+
+.back-nav-btn:hover {
+    background: #1a1a1a;
+    color: #fff;
+    border-color: #1a1a1a;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.back-nav-btn.primary {
+    background: #1a1a1a;
+    color: #fff;
+    border-color: #1a1a1a;
+}
+
+.back-nav-btn.primary:hover {
+    background: #333;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* ===== Multi-page card content ===== */
+.card-page {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.card-page.active {
+    display: flex;
+    opacity: 1;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+    #visual-circle {
+        width: 280px;
+        height: 280px;
+    }
+
+    .bg-text-row {
+        font-size: 2rem;
+    }
+
+    .bg-text {
+        gap: 1.5rem;
+    }
+
+    .flip-card {
+        width: 92vw;
+        height: 75vh;
+    }
+
+    .flip-card-front,
+    .flip-card-back {
+        padding: 2rem 1.5rem;
+    }
+
+    .back-info {
+        grid-template-columns: 1fr;
+    }
+
+    .back-nav {
+        flex-direction: column;
+    }
+}
+
+.visitor-count {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+}
+
+.flip-card-front {
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.flip-card-back {
+    cursor: default;
+}
+
+.card-page {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.back-header,
+.back-nav {
+    flex-shrink: 0;
+}
+
+.back-nav {
+    flex-wrap: wrap;
+}
+
+.project-link {
+    color: #333;
+    font-size: 0.78rem;
+    align-self: flex-start;
+}
+
+.message-form,
+.message-list {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.message-form label {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+}
+
+.message-form input,
+.message-form textarea {
+    width: 100%;
+    border: 1.5px solid rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    background: #fffaf4;
+    color: #1a1a1a;
+    padding: 0.65rem 0.75rem;
+    font: inherit;
+}
+
+.message-form textarea {
+    resize: vertical;
+}
+
+.message-form button {
+    justify-self: start;
+}
+
+.message-form button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.message-list {
+    list-style: none;
+}
+
+.message-list li {
+    border-top: 1px solid rgba(0, 0, 0, 0.15);
+    padding-top: 0.65rem;
+}
+
+.message-list p {
+    margin-top: 0.25rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.message-status {
+    font-size: 0.82rem;
+    color: #444;
+    margin-bottom: 0.75rem;
+    line-height: 1.5;
+}

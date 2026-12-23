@@ -1,0 +1,871 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CINTA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #fff;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            cursor: default;
+        }
+
+        /* ===== Z-10: Background Text Layer ===== */
+        .bg-text {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 2.5rem;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .bg-text-row {
+            white-space: nowrap;
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: rgba(0, 0, 0, 0.07);
+            letter-spacing: 0.04em;
+        }
+
+        .bg-text-row span {
+            display: inline-block;
+        }
+
+        .bg-text-row:nth-child(1) { animation: scrollLeft 60s linear infinite; }
+        .bg-text-row:nth-child(2) { animation: scrollRight 75s linear infinite; }
+        .bg-text-row:nth-child(3) { animation: scrollLeft 50s linear infinite; }
+        .bg-text-row:nth-child(4) { animation: scrollRight 65s linear infinite; }
+
+        @keyframes scrollLeft {
+            0%   { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        @keyframes scrollRight {
+            0%   { transform: translateX(-50%); }
+            100% { transform: translateX(0); }
+        }
+
+        /* ===== Z-20: Chinese Text ===== */
+        .text-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .text-chinese {
+            z-index: 20;
+        }
+
+        .text-chinese h1 {
+            font-size: clamp(2.2rem, 5vw, 4.5rem);
+            font-weight: 900;
+            color: #000;
+            letter-spacing: -0.02em;
+        }
+
+        /* ===== Z-30: English Text (masked) ===== */
+        .text-english {
+            z-index: 30;
+        }
+
+        .text-english h1 {
+            font-size: clamp(2.2rem, 5vw, 4.5rem);
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: -0.02em;
+        }
+
+        /* ===== Z-22: Visual Black Circle ===== */
+        #visual-circle {
+            position: absolute;
+            width: 520px;
+            height: 520px;
+            background: #000;
+            border-radius: 50%;
+            z-index: 22;
+            pointer-events: none;
+            box-shadow:
+                0 0 80px rgba(0, 0, 0, 0.25),
+                0 0 160px rgba(0, 0, 0, 0.08);
+            animation: breathe 4s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50%      { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        /* ===== Subtitle ===== */
+        .subtitle {
+            position: fixed;
+            bottom: 18%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 35;
+            font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+            font-weight: 300;
+            color: rgba(0, 0, 0, 0.45);
+            letter-spacing: 0.15em;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        /* ===== About Me Button ===== */
+        .about-btn {
+            position: fixed;
+            bottom: 2.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            padding: 0.75rem 2rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: #000;
+            background: transparent;
+            border: 1.5px solid rgba(0, 0, 0, 0.3);
+            border-radius: 100px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            pointer-events: all;
+        }
+
+        .about-btn:hover {
+            background: #000;
+            color: #fff;
+            border-color: #000;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .about-btn:active {
+            transform: translateX(-50%) scale(0.96);
+        }
+
+        /* ===== Overlay (backdrop for flip card) ===== */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* ===== 3D Flip Card ===== */
+        .flip-card {
+            width: min(90vw, 520px);
+            height: min(80vh, 640px);
+            perspective: 1200px;
+            cursor: pointer;
+            transform: scale(0.9);
+            transition: transform 0.5s ease;
+        }
+
+        .overlay.active .flip-card {
+            transform: scale(1);
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.9s cubic-bezier(0.4, 0.0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front,
+        .flip-card-back {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 24px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 2.5rem;
+            box-shadow:
+                0 25px 60px rgba(0, 0, 0, 0.12),
+                0 8px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        /* ===== Front Face ===== */
+        .flip-card-front {
+            background: #fff;
+        }
+
+        .front-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1a1a1a 0%, #444 100%);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: #fff;
+            font-weight: 900;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .front-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: #000;
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.02em;
+        }
+
+        .front-subtitle {
+            font-size: 1rem;
+            font-weight: 300;
+            color: rgba(0, 0, 0, 0.55);
+            margin-bottom: 2.5rem;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .front-hint {
+            font-size: 0.75rem;
+            font-weight: 400;
+            color: rgba(0, 0, 0, 0.35);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .front-hint::before {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 1px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .front-hint::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 1px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        /* ===== Back Face ===== */
+        .flip-card-back {
+            background: #f8f4ed;
+            transform: rotateY(180deg);
+            justify-content: flex-start;
+            padding-top: 2.5rem;
+            align-items: stretch;
+        }
+
+        .back-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+
+        .back-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .back-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(0, 0, 0, 0.15);
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            color: #333;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .back-close:hover {
+            background: #000;
+            color: #fff;
+            border-color: #000;
+        }
+
+        .back-bio {
+            font-size: 0.95rem;
+            font-weight: 300;
+            color: #333;
+            line-height: 1.8;
+            margin-bottom: 2rem;
+        }
+
+        .back-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .back-tag {
+            padding: 0.4rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #444;
+            background: rgba(0, 0, 0, 0.06);
+            border-radius: 100px;
+            letter-spacing: 0.03em;
+        }
+
+        .back-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+
+        .back-info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .back-info-label {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: rgba(0, 0, 0, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .back-info-value {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        /* ===== Navigation Buttons on Back ===== */
+        .back-nav {
+            display: flex;
+            gap: 0.75rem;
+            width: 100%;
+            margin-top: auto;
+        }
+
+        .back-nav-btn {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            border: 1.5px solid rgba(0, 0, 0, 0.15);
+            border-radius: 12px;
+            background: transparent;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-align: center;
+        }
+
+        .back-nav-btn:hover {
+            background: #1a1a1a;
+            color: #fff;
+            border-color: #1a1a1a;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .back-nav-btn.primary {
+            background: #1a1a1a;
+            color: #fff;
+            border-color: #1a1a1a;
+        }
+
+        .back-nav-btn.primary:hover {
+            background: #333;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        /* ===== Multi-page card content ===== */
+        .card-page {
+            display: none;
+            flex-direction: column;
+            align-items: stretch;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card-page.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 768px) {
+            #visual-circle {
+                width: 280px;
+                height: 280px;
+            }
+
+            .bg-text-row {
+                font-size: 2rem;
+            }
+
+            .bg-text {
+                gap: 1.5rem;
+            }
+
+            .flip-card {
+                width: 92vw;
+                height: 75vh;
+            }
+
+            .flip-card-front,
+            .flip-card-back {
+                padding: 2rem 1.5rem;
+            }
+
+            .back-info {
+                grid-template-columns: 1fr;
+            }
+
+            .back-nav {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Z-10: Background Scrolling Text -->
+    <div class="bg-text" aria-hidden="true">
+        <div class="bg-text-row">
+            <span>你好 HELLO HOLA BONJOUR CIAO こんにちは 안녕하세요 HALLO OLÁ Привет مرحبا&nbsp;&nbsp;&nbsp;</span><span>你好 HELLO HOLA BONJOUR CIAO こんにちは 안녕하세요 HALLO OLÁ Привет مرحبا&nbsp;&nbsp;&nbsp;</span>
+        </div>
+        <div class="bg-text-row">
+            <span> HALLO OLÁ Привет 你好 HELLO HOLA BONJOUR CIAO こんにちは 안녕하세요 مرحبا&nbsp;&nbsp;&nbsp;</span><span>你好 HELLO HOLA BONJOUR CIAO こんにちは 안녕하세요 你好 HELLO HOLA BONJOUR CIAO こんにちは 안녕하세요HALLO OLÁ Привет مرحبا&nbsp;&nbsp;&nbsp;</span>
+        </div>
+        <div class="bg-text-row">
+            <span>BONJOUR 你好 CIAO HELLO HOLA こんにちは Привет HALLO 안녕하세요 OLÁ مرحبا&nbsp;&nbsp;&nbsp;</span><span>BONJOUR 你好 CIAO HELLO HOLA こんにちは Привет HALLO 안녕하세요 OLÁ مرحبا&nbsp;&nbsp;&nbsp;</span>
+        </div>
+        <div class="bg-text-row">
+            <span>HOLA こんにちは 你好 HELLO BONJOUR CIAO 안녕하세요 Привет OLÁ HALLO مرحبا&nbsp;&nbsp;&nbsp;</span><span>HOLA こんにちは 你好 HELLO BONJOUR CIAO 안녕하세요 Привет OLÁ HALLO مرحبا&nbsp;&nbsp;&nbsp;</span>
+        </div>
+        <div class="bg-text-row">
+            <span>CIAO HELLO 你好 HOLA BONJOUR こんにちは HALLO 안녕하세요 Привет OLÁ مرحبا&nbsp;&nbsp;&nbsp;</span><span>CIAO HELLO 你好 HOLA BONJOUR こんにちは HALLO 안녕하세요 Привет OLÁ مرحبا&nbsp;&nbsp;&nbsp;</span>
+        </div>
+    </div>
+
+    <!-- Z-20: Chinese Text -->
+    <div class="text-layer text-chinese">
+        <h1>你好，我是 CINTA</h1>
+    </div>
+
+    <!-- Z-22: Visual Black Circle -->
+    <div id="visual-circle"></div>
+
+    <!-- Z-30: English Text (masked) -->
+    <div class="text-layer text-english">
+        <h1>HELLO, I AM CINTA</h1>
+    </div>
+
+    <!-- Subtitle -->
+    <div class="subtitle">FRONTEND DEVELOPER · AI ENTHUSIAST · CREATOR</div>
+
+    <!-- About Me Button (replaces scroll hint) -->
+    <button class="about-btn" id="about-btn">关于我 / About Me</button>
+
+    <!-- Overlay + Flip Card -->
+    <div class="overlay" id="overlay">
+        <div class="flip-card" id="flip-card">
+            <div class="flip-card-inner">
+
+                <!-- Front Face -->
+                <div class="flip-card-front">
+                    <div class="front-avatar">C</div>
+                    <div class="front-title">你好，我是 Cinta</div>
+                    <div class="front-subtitle">一个热爱前端开发与 AI 的创造者<br>用代码构建有温度的数字体验</div>
+                    <div class="front-hint">点击翻转了解更多</div>
+                </div>
+
+                <!-- Back Face -->
+                <div class="flip-card-back">
+
+                    <!-- Page 1: About -->
+                    <div class="card-page active" id="page-about">
+                        <div class="back-header">
+                            <div class="back-title">关于我</div>
+                            <button class="back-close" id="back-close-1" aria-label="关闭">✕</button>
+                        </div>
+                        <div class="back-bio">
+                            我是 Cinta，一名专注于前端开发与交互设计的创造者。热衷于将极简美学与流畅动效结合，打造令人印象深刻的数字体验。同时对 AI 技术充满热情，探索人机协作的无限可能。
+                        </div>
+                        <div class="back-info">
+                            <div class="back-info-item">
+                                <span class="back-info-label">位置</span>
+                                <span class="back-info-value">中国</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">方向</span>
+                                <span class="back-info-value">前端 / AI</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">状态</span>
+                                <span class="back-info-value">开放合作</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">兴趣</span>
+                                <span class="back-info-value">设计 · 音乐 · 写作</span>
+                            </div>
+                        </div>
+                        <div class="back-tags">
+                            <span class="back-tag">JavaScript</span>
+                            <span class="back-tag">React</span>
+                            <span class="back-tag">CSS Animation</span>
+                            <span class="back-tag">AI / LLM</span>
+                            <span class="back-tag">UI Design</span>
+                            <span class="back-tag">Creative Coding</span>
+                        </div>
+                        <div class="back-nav">
+                            <button class="back-nav-btn" data-page="page-skills">技能栈</button>
+                            <button class="back-nav-btn" data-page="page-projects">项目经历</button>
+                            <button class="back-nav-btn " data-page="page-contact">联系我</button>
+                        </div>
+                    </div>
+
+                    <!-- Page 2: Skills -->
+                    <div class="card-page" id="page-skills">
+                        <div class="back-header">
+                            <div class="back-title">技能栈</div>
+                            <button class="back-close" aria-label="关闭">✕</button>
+                        </div>
+                        <div class="back-bio">
+                            多年前端开发经验，擅长构建高性能、高交互性的 Web 应用。对动效设计和用户体验有深入理解，同时积极拥抱 AI 工具提升开发效率。
+                        </div>
+                        <div class="back-tags">
+                            <span class="back-tag">HTML5 / CSS3</span>
+                            <span class="back-tag">JavaScript / TypeScript</span>
+                            <span class="back-tag">React / Vue</span>
+                            <span class="back-tag">Node.js</span>
+                            <span class="back-tag">Tailwind CSS</span>
+                            <span class="back-tag">GSAP / Framer Motion</span>
+                            <span class="back-tag">Figma</span>
+                            <span class="back-tag">Prompt Engineering</span>
+                            <span class="back-tag">Python</span>
+                        </div>
+                        <div class="back-info" style="margin-top: 1.5rem;">
+                            <div class="back-info-item">
+                                <span class="back-info-label">前端框架</span>
+                                <span class="back-info-value">React / Vue / Svelte</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">动效工具</span>
+                                <span class="back-info-value">GSAP / CSS / Lottie</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">AI 工具</span>
+                                <span class="back-info-value">Claude / GPT / Cursor</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">设计工具</span>
+                                <span class="back-info-value">Figma / Framer</span>
+                            </div>
+                        </div>
+                        <div class="back-nav" style="margin-top: auto;">
+                            <button class="back-nav-btn" data-page="page-about">← 返回</button>
+                            <button class="back-nav-btn" data-page="page-projects">项目经历</button>
+                            <button class="back-nav-btn" data-page="page-contact">联系我</button>
+                        </div>
+                    </div>
+
+                    <!-- Page 3: Projects -->
+                    <div class="card-page" id="page-projects">
+                        <div class="back-header">
+                            <div class="back-title">项目经历</div>
+                            <button class="back-close" aria-label="关闭">✕</button>
+                        </div>
+                        <div class="back-bio">
+                            以下是我参与或主导的部分项目，涵盖前端开发、交互设计与 AI 应用探索。
+                        </div>
+                        <div class="back-info">
+                            <div class="back-info-item">
+                                <span class="back-info-label">项目 01</span>
+                                <span class="back-info-value">个人作品集网站</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">项目 02</span>
+                                <span class="back-info-value">AI 对话助手 UI</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">项目 03</span>
+                                <span class="back-info-value">创意动效实验室</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">项目 04</span>
+                                <span class="back-info-value">开源组件库贡献</span>
+                            </div>
+                        </div>
+                        <div class="back-tags" style="margin-top: 1rem;">
+                            <span class="back-tag">独立开发</span>
+                            <span class="back-tag">团队协作</span>
+                            <span class="back-tag">开源贡献</span>
+                            <span class="back-tag">AI 驱动</span>
+                        </div>
+                        <div class="back-nav" style="margin-top: auto;">
+                            <button class="back-nav-btn" data-page="page-about">← 返回</button>
+                            <button class="back-nav-btn" data-page="page-skills">技能栈</button>
+                            <button class="back-nav-btn " data-page="page-contact">联系我</button>
+                        </div>
+                    </div>
+
+                    <!-- Page 4: Contact -->
+                    <div class="card-page" id="page-contact">
+                        <div class="back-header">
+                            <div class="back-title">联系我</div>
+                            <button class="back-close" aria-label="关闭">✕</button>
+                        </div>
+                        <div class="back-bio">
+                            欢迎通过以下方式与我取得联系。无论是项目合作、技术交流还是随便聊聊，我都很乐意。
+                        </div>
+                        <div class="back-info">
+                            <div class="back-info-item">
+                                <span class="back-info-label">邮箱</span>
+                                <span class="back-info-value">hello@cinta.dev</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">GitHub</span>
+                                <span class="back-info-value">github.com/cinta</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">Twitter / X</span>
+                                <span class="back-info-value">@cinta_dev</span>
+                            </div>
+                            <div class="back-info-item">
+                                <span class="back-info-label">微信</span>
+                                <span class="back-info-value">cinta_hello</span>
+                            </div>
+                        </div>
+                        <div class="back-bio" style="margin-top: 1.5rem; font-size: 0.85rem; color: rgba(0,0,0,0.4);">
+                            期待与你的连接 ✦
+                        </div>
+                        <div class="back-nav" style="margin-top: auto;">
+                            <button class="back-nav-btn" data-page="page-about">← 返回首页</button>
+                            <button class="back-nav-btn" data-page="page-skills">技能栈</button>
+                            <button class="back-nav-btn" data-page="page-projects">项目经历</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            // ===== Circle Follow Logic =====
+            const visualCircle = document.getElementById('visual-circle');
+            const englishLayer = document.querySelector('.text-english');
+
+            const CIRCLE_DIAMETER = 520;
+            const EASE = 0.08;
+
+            let currentX = window.innerWidth / 2;
+            let currentY = window.innerHeight / 2;
+            let targetX = currentX;
+            let targetY = currentY;
+
+            visualCircle.style.left = currentX + 'px';
+            visualCircle.style.top = currentY + 'px';
+            updateClipPath(currentX, currentY);
+
+            document.addEventListener('mousemove', (e) => {
+                targetX = e.clientX;
+                targetY = e.clientY;
+            });
+
+            document.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    targetX = e.touches[0].clientX;
+                    targetY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            function updateClipPath(x, y) {
+                const pixelRadius = CIRCLE_DIAMETER / 2;
+                englishLayer.style.clipPath = `circle(${pixelRadius}px at ${x}px ${y}px)`;
+            }
+
+            function animate() {
+                currentX += (targetX - currentX) * EASE;
+                currentY += (targetY - currentY) * EASE;
+                visualCircle.style.left = currentX + 'px';
+                visualCircle.style.top = currentY + 'px';
+
+                updateClipPath(currentX, currentY);
+
+                requestAnimationFrame(animate);
+            }
+
+            requestAnimationFrame(animate);
+
+            window.addEventListener('resize', () => {
+                // Keep circle centered if no mouse interaction yet
+            });
+
+            // ===== Flip Card Logic =====
+            const aboutBtn = document.getElementById('about-btn');
+            const overlay = document.getElementById('overlay');
+            const flipCard = document.getElementById('flip-card');
+            const allCloseButtons = document.querySelectorAll('.back-close');
+            const allNavButtons = document.querySelectorAll('.back-nav-btn');
+            const allPages = document.querySelectorAll('.card-page');
+
+            let isOverlayOpen = false;
+            let isFlipped = false;
+
+            // Open overlay
+            aboutBtn.addEventListener('click', () => {
+                overlay.classList.add('active');
+                isOverlayOpen = true;
+            });
+
+            // Click front face to flip
+            const frontFace = document.querySelector('.flip-card-front');
+            frontFace.addEventListener('click', (e) => {
+                if (!isFlipped) {
+                    flipCard.classList.add('flipped');
+                    isFlipped = true;
+                }
+            });
+
+            // Close buttons (flip back + close overlay)
+            allCloseButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    closeCard();
+                });
+            });
+
+            // Click overlay background to close
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    closeCard();
+                }
+            });
+
+            // ESC key to close
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && isOverlayOpen) {
+                    closeCard();
+                }
+            });
+
+            function closeCard() {
+                flipCard.classList.remove('flipped');
+                isFlipped = false;
+
+                // Wait for flip animation to finish, then close overlay
+                setTimeout(() => {
+                    overlay.classList.remove('active');
+                    isOverlayOpen = false;
+
+                    // Reset to first page
+                    setTimeout(() => {
+                        switchPage('page-about');
+                    }, 300);
+                }, 500);
+            }
+
+            // Navigation between pages
+            allNavButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const targetPage = btn.getAttribute('data-page');
+                    if (targetPage) {
+                        switchPage(targetPage);
+                    }
+                });
+            });
+
+            function switchPage(pageId) {
+                allPages.forEach(page => {
+                    page.classList.remove('active');
+                });
+
+                const target = document.getElementById(pageId);
+                if (target) {
+                    // Small delay for fade effect
+                    setTimeout(() => {
+                        target.classList.add('active');
+                    }, 50);
+                }
+            }
+
+        })();
+    </script>
+</body>
+</html>
